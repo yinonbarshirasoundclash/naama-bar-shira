@@ -2045,7 +2045,7 @@ function skipScene(){const sc=$("#scene");if(!sc.classList.contains("on"))return
 const SITE=(typeof location!=="undefined"&&/nbshira\.com$/.test(location.hostname))?"/":"https://nbshira.com/";
 function siteQuizzes(){const g=formOf(0)==="m"||formOf(0)==="they"?"m":"f",f=g==="f";
  const qs=[["angels","😇",f?"לאיזו מלאכית את שייכת?":"לאיזו שושלת מלאכים אתה שייך?"],["demons","😈",f?"איזו שדה את?":"איזה שד אתה?"],["legions","🛡️",f?"לאיזה לגיון את שייכת?":"לאיזה לגיון אתה שייך?"]];
- return `<div class="xsite"><div class="xs-k">${Y("סיימת?","סיימת?","סיימתם?","סיימתן?")} יש עוד חידונים מהעולם של נעמה בר שירה</div><div class="xs-b">${qs.map(([k,i,t])=>`<a class="xs-q" href="${SITE}#quiz/${k}-${g}" target="_top">${i} ${t}</a>`).join("")}</div><a class="xs-home" href="${SITE}" target="_top">← לאתר של נעמה בר שירה</a></div>`}
+ return `<div class="xsite"><div class="xs-k">${Y("סיימת?","סיימת?","סיימתם?","סיימתן?")} יש עוד משחקים מהעולם של נעמה בר שירה</div><div class="xs-b">${qs.map(([k,i,t])=>`<a class="xs-q" href="${SITE}#quiz/${k}-${g}" target="_top">${i} ${t}</a>`).join("")}</div><a class="xs-home" href="${SITE}" target="_top">← לאתר של נעמה בר שירה</a></div>`}
 /* ---------- end ---------- */
 function endGame(){if(G.pvp){G.phase="end";G.tok++;netPush();return showEndPvp()}G.phase="end";G.tok++;const T=G.teams,me=T[0].score,ai=T[1].score;const win=me>ai,tie=me===ai;
  const rk=ST.tier+":"+ST.lvl,r=REC[rk]||(REC[rk]={g:0,w:0,best:0,streak:0,bestStreak:0});r.g++;if(win){r.w++;r.streak++;r.bestStreak=Math.max(r.bestStreak,r.streak)}else r.streak=0;const newBest=me>r.best;if(newBest)r.best=me;store.set("records",REC);
@@ -2254,12 +2254,12 @@ ${ST.short?`<div class="card shortpick"><div class="lbl">${Y("בחר","בחרי"
 <label class="tog"><input type="checkbox" id="pAnim" ${ST.anim?"checked":""}> <span>🎬 עם אנימציות (אפשר תמיד לדלג)</span></label>
 <button class="big" id="goBtn">🪄 שהקרב יתחיל</button>
 <details class="rules"><summary>📖 החוקים</summary><ul><li>תורות מתחלפים: בוחרים משבצת ועונים. טעות – השאלה עוברת ליריב.</li><li>כולם מתחילים עם שאלות ה-4. תשובה נכונה ב-4 פותחת את שאלות ה-8, ותשובה נכונה ב-8 פותחת את שאלות ה-12. אפשר לגנוב רק שאלה ברמה שכבר פתוחה אצלך.</li><li>💡 רמז = חצי מהנקודות. 🔥 הכפלה אחת לכל המשחק, לפני שרואים את השאלה. מי שגונב שאלה מוכפלת מקבל גם הוא את הניקוד הכפול.</li><li>📋 ״מנו״ – צריך לתת את מספר התשובות הנדרש, אחת אחרי השנייה.</li><li>🏓 פינג פונג – כל צד בתורו נותן תשובה. מי שנתקע ראשון – היריב צריך לצדוק באותו סיבוב כדי לקחת.</li><li>↕️ יותר/פחות – צד אחד אומר מספר, השני אומר יותר או פחות.</li><li>📖 מי הספר? – בכל תור נחשף עוד רמז. מנחשים או מבקשים עוד רמז. כל רמז מוריד נקודה, וניחוש שגוי נועל.</li><li>📚 מי הסופר/ת? – שני ספרים מסדרות שונות. הצד שבחר את המשבצת עונה ראשון, ואם התשובה שגויה – היריב יכול לגנוב.</li><li>🎭 אמיתי או לא? – 10 דמויות, 3 מהן מומצאות. שני הצדדים מסמנים בסתר, וכל פייק שזוהה שווה 5 נקודות.</li><li>🧠 טיפ: רוב השחקנים שומרים את ההכפלה ל-12 לקראת הסוף, בעיקר כשהם בפיגור. אחרים מכפילים 12 מוקדם בקטגוריה החזקה שלהם, לפני שיגנבו להם אותה.</li><li>✋ אם המחשב לא זיהה תשובה נכונה (כתיב שונה) – אפשר לערער. שחקו הוגן 😉</li></ul></details>
-${FB_CFG||NETLOCAL?`<details class="rules" id="sgBox"><summary>💡 הציעו שאלה לחידון</summary><div class="sgf">
+${FB_CFG||NETLOCAL?`<details class="rules" id="sgBox"><summary>💡 הציעו שאלה לזירה</summary><div class="sgf">
 <textarea id="sgQ" class="tname" maxlength="300" rows="3" placeholder="השאלה"></textarea>
 <input id="sgA" class="tname" maxlength="120" placeholder="התשובה הנכונה">
 <input id="sgS" class="tname" maxlength="200" placeholder="מקור (קישור) – לא חובה">
 <select id="sgT" class="tname">${TIERS.filter(t=>!t.soon).map(t=>`<option value="${t.id}" ${t.id===ST.tier?"selected":""}>${esc(t.n)}</option>`).join("")}</select>
-<button class="cb go" id="sgGo">שלח הצעה</button><div id="sgMsg" class="pool">כל שאלה עוברת בדיקת עובדות לפני שהיא נכנסת לחידון.</div></div></details>`:""}`;
+<button class="cb go" id="sgGo">שלח הצעה</button><div id="sgMsg" class="pool">כל שאלה עוברת בדיקת עובדות לפני שהיא נכנסת לזירה.</div></div></details>`:""}`;
  $("#pName").oninput=e=>{ST.name=e.target.value.trim();store.set("settings",ST)};
  $$("[data-sw]",v).forEach(b=>b.onclick=()=>{ST.color=b.dataset.sw;store.set("settings",ST);renderSetup()});
  $$("[data-side]",v).forEach(b=>b.onclick=()=>{ST.side=b.dataset.side;store.set("settings",ST);SFX.pick();renderSetup()});
