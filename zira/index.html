@@ -593,6 +593,13 @@ body.kb .inpbtns .cb{padding:4px 10px;font-size:13px}
 .nlok input{width:20px;height:20px;flex:none;margin-top:2px;accent-color:#f2b705}
 .mailerr{color:#ff8787;font-weight:800;font-size:14px;min-height:18px;margin-top:6px}
 .mail-fine{font-size:11.5px;color:var(--muted);margin-top:10px}.mail-fine a{color:#ffd36b}
+.hof-btns{display:flex;gap:6px}
+.hof-h{flex-wrap:wrap;row-gap:6px}.hof-h>span:first-child{white-space:nowrap}.hof-h .hof-mode{white-space:nowrap;padding:4px 9px;font-size:11.5px}
+.hof-per{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:10px}
+.hof-pp{border:1px solid var(--line);background:rgba(255,255,255,.05);color:var(--muted);font:800 14px Rubik,sans-serif;padding:8px 6px;border-radius:12px}
+.hof-pp small{font-weight:600;font-size:11px;opacity:.8}
+.hof-pp.on{background:rgba(255,211,107,.16);border-color:#ffd36b;color:#ffe9a8}
+#allOv .ovc{width:min(900px,96vw)}
 </style>
 </head>
 <body>
@@ -2150,41 +2157,50 @@ function showEndPvp(){const T=G.teams,me=T[0].score,op=T[1].score,win=me>op,tie=
 const LB_URL=(typeof window!=="undefined"&&window.FANTASY_LB_URL)||"";
 const LB_ON=!!(FB_CFG||NETLOCAL||LB_URL);
 /* shared high-score table: Firebase when configured (same project as the 2-player mode), otherwise an Apps Script URL */
-async function lbSubmit(rec){try{if(FB_CFG||NETLOCAL){const db=await netDB();await db.ref(`lb/${rec.tier}_${rec.lvl}${rec.short?"_s":""}`).push(Object.assign({},rec,{date:Date.now()}));return}
+/* weekly tables: the Israeli week, Sunday to Saturday, Jerusalem time */
+function weekStart(){const d=new Date(new Date().toLocaleString("en-US",{timeZone:"Asia/Jerusalem"}));d.setHours(0,0,0,0);d.setDate(d.getDate()-d.getDay());return d}
+const p2=n=>String(n).padStart(2,"0");
+function weekKey(){const d=weekStart();return d.getFullYear()+"-"+p2(d.getMonth()+1)+"-"+p2(d.getDate())}
+function weekLabel(){const a=weekStart(),b=new Date(a);b.setDate(a.getDate()+6);return `${a.getDate()}.${a.getMonth()+1}–${b.getDate()}.${b.getMonth()+1}`}
+function lbPath(tier,lvl,short,week){const k=`${tier}_${lvl}${short?"_s":""}`;return week?`lbw/${weekKey()}/${k}`:`lb/${k}`}
+async function lbSubmit(rec){try{if(FB_CFG||NETLOCAL){const db=await netDB();const r2=Object.assign({},rec,{date:Date.now()});await db.ref(lbPath(rec.tier,rec.lvl,rec.short,false)).push(r2);try{await db.ref(lbPath(rec.tier,rec.lvl,rec.short,true)).push(r2)}catch(e){}return}
  if(LB_URL)fetch(LB_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(rec)}).catch(()=>{})}catch(e){}}
-async function lbRows(tier,lvl,short){if(FB_CFG||NETLOCAL){const db=await netDB();const sn=await db.ref(`lb/${tier}_${lvl}${short?"_s":""}`).orderByChild("score").limitToLast(25).once("value");const v=sn.val()||{};return Object.values(v).sort((a,b)=>(b.score-a.score)||((b.score-b.ai)-(a.score-a.ai))).slice(0,10)}
+async function lbRows(tier,lvl,short,week){if(FB_CFG||NETLOCAL){const db=await netDB();const sn=await db.ref(lbPath(tier,lvl,short,week)).orderByChild("score").limitToLast(25).once("value");const v=sn.val()||{};return Object.values(v).sort((a,b)=>(b.score-a.score)||((b.score-b.ai)-(a.score-a.ai))).slice(0,10)}
  const r=await fetch(`${LB_URL}${LB_URL.includes("?")?"&":"?"}tier=${encodeURIComponent(tier)}&lvl=${lvl}`);return((await r.json()).top||[]).slice(0,10)}
 async function lbShow(box,tier,lvl,mine,short){if(!LB_ON||!box)return;box.innerHTML=`<div class="lb muted">טוען את טבלת השיאים…</div>`;
  try{const rows=await lbRows(tier,lvl,short);if(!box.isConnected)return;
   box.innerHTML=`<div class="lb"><div class="lbt">🏆 טבלת השיאים${short?" (משחק קצר)":""} · ${esc(TIERS.find(t=>t.id===tier).n)} · מול ${esc(AIL[lvl].short)}</div>${rows.length?`<ol>${rows.map(x=>`<li class="${mine&&x.name===mine.name&&x.score===mine.score?"me":""}"><b>${esc(x.name)}</b><span>${fmt(x.score)}</span>${x.win?" 🏆":""}</li>`).join("")}</ol>`:`<div class="muted">עוד אין תוצאות – היו הראשונים!</div>`}</div>`}
  catch(e){box.innerHTML=`<div class="lb muted">טבלת השיאים לא זמינה כרגע</div>`}}
 
-const HOF={tier:"max",lvl:null,short:false};
-async function lbBoard(box,o){if(!LB_ON||!box)return;o=o||{};if(o.tier)HOF.tier=o.tier;if(o.lvl!=null)HOF.lvl=o.lvl;if(o.short!=null)HOF.short=!!o.short;const mine=o.mine||null;
- if(HOF.lvl==null){HOF.lvl=3;try{const cnt=await Promise.all(AIL.map((a,l)=>lbRows(HOF.tier,l,HOF.short).then(r=>r.length).catch(()=>0)));let b=-1;cnt.forEach((c,l)=>{if(c>0&&(b<0||l>b))b=l});if(b>=0)HOF.lvl=b}catch(e){}}
+const HOF={tier:"max",lvl:null,short:false,week:true};
+async function lbBoard(box,o){if(!LB_ON||!box)return;o=o||{};if(o.tier)HOF.tier=o.tier;if(o.lvl!=null)HOF.lvl=o.lvl;if(o.short!=null)HOF.short=!!o.short;if(o.week!=null)HOF.week=!!o.week;const mine=o.mine||null;
+ if(HOF.lvl==null){HOF.lvl=3;try{const cnt=await Promise.all(AIL.map((a,l)=>lbRows(HOF.tier,l,HOF.short,HOF.week).then(r=>r.length).catch(()=>0)));let b=-1;cnt.forEach((c,l)=>{if(c>0&&(b<0||l>b))b=l});if(b>=0)HOF.lvl=b}catch(e){}}
  const T=TIERS.filter(t=>!t.soon).slice().reverse();
- const head=`<div class="hof-h"><span>🏆 היכל התהילה</span><button class="hof-mode ${HOF.short?"on":""}" data-hm="1">${HOF.short?"⚡ משחק קצר":"📖 משחק מלא"}</button></div>
+ const head=`<div class="hof-h"><span>🏆 היכל התהילה</span><span class="hof-btns"><button class="hof-mode" data-hall="1">כל השיאים</button><button class="hof-mode ${HOF.short?"on":""}" data-hm="1">${HOF.short?"⚡ משחק קצר":"📖 משחק מלא"}</button></span></div>
+ <div class="hof-per"><button class="hof-pp ${HOF.week?"on":""}" data-hw="1">🔥 השבוע <small>${weekLabel()}</small></button><button class="hof-pp ${HOF.week?"":"on"}" data-hw="0">👑 כל הזמנים</button></div>
  <div class="hof-tiers">${T.map(t=>`<button class="hof-t ${t.id===HOF.tier?"on":""}" data-ht="${t.id}">${esc(t.n)}</button>`).join("")}</div>
  <div class="hof-opps">${AIL.map((a,l)=>`<button class="hof-o ${l===HOF.lvl?"on":""}" data-ho="${l}" style="--oc:${a.color}"><span class="hof-av"><svg viewBox="16 -8 68 70">${playerInner({name:a.short,color:a.color},AIFACE[l],false)}</svg></span><small>${esc(a.short)}</small></button>`).join("")}</div>`;
  box.innerHTML=`<div class="hof">${head}<div class="hof-body"><div class="muted hof-load">טוען…</div></div></div>`;
  box.querySelectorAll("[data-ht]").forEach(b=>b.onclick=()=>{ac();lbBoard(box,{tier:b.dataset.ht,lvl:HOF.lvl,short:HOF.short})});
  box.querySelectorAll("[data-ho]").forEach(b=>b.onclick=()=>{ac();lbBoard(box,{lvl:+b.dataset.ho})});
  box.querySelector("[data-hm]").onclick=()=>{ac();lbBoard(box,{short:!HOF.short})};
- const key=HOF.tier+HOF.lvl+HOF.short;box.dataset.k=key;
- let rows=[];try{rows=await lbRows(HOF.tier,HOF.lvl,HOF.short)}catch(e){if(box.dataset.k===key)box.querySelector(".hof-body").innerHTML=`<div class="muted hof-load">טבלת השיאים לא זמינה כרגע</div>`;return}
+ box.querySelectorAll("[data-hw]").forEach(b=>b.onclick=()=>{ac();lbBoard(box,{week:b.dataset.hw==="1"})});
+ box.querySelector("[data-hall]").onclick=()=>{ac();lbAll()};
+ const key=HOF.tier+HOF.lvl+HOF.short+HOF.week;box.dataset.k=key;
+ let rows=[];try{rows=await lbRows(HOF.tier,HOF.lvl,HOF.short,HOF.week)}catch(e){if(box.dataset.k===key)box.querySelector(".hof-body").innerHTML=`<div class="muted hof-load">טבלת השיאים לא זמינה כרגע</div>`;return}
  if(!box.isConnected||box.dataset.k!==key)return;
  const isMe=x=>mine&&x.name===mine.name&&x.score===mine.score;
  const med=["🥇","🥈","🥉"],pod=rows.slice(0,3),rest=rows.slice(3);
  const card=(x,i)=>`<div class="hof-p p${i} ${isMe(x)?"me":""}"><div class="hof-med">${med[i]}</div><b>${esc(x.name)}</b><div class="hof-sc">${fmt(x.score)}</div><small>${x.win?"ניצחון":"הפסד"} ${fmt(x.score)}–${fmt(x.ai||0)}</small></div>`;
  box.querySelector(".hof-body").innerHTML=rows.length?`<div class="hof-pod">${[1,0,2].map(i=>pod[i]?card(pod[i],i):"<div></div>").join("")}</div>${rest.length?`<ol class="hof-list" start="4">${rest.map(x=>`<li class="${isMe(x)?"me":""}"><b>${esc(x.name)}</b><span class="hof-vs">${x.win?"🏆 ":""}${fmt(x.score)}–${fmt(x.ai||0)}</span></li>`).join("")}</ol>`:""}`
-  :`<div class="hof-empty">עוד אין שיאים כאן – הראשון שמשחק נכנס לאגדות 🐉</div>`}
+  :`<div class="hof-empty">${HOF.week?"השבוע עוד אין שיאים כאן – מי שמשחק ראשון עולה לפודיום 🐉":"עוד אין שיאים כאן – הראשון שמשחק נכנס לאגדות 🐉"}</div>`}
 async function lbAll(){const ov=$("#allOv"),b=$("#allBody");ov.classList.add("on");
- b.innerHTML=`<div class="end-k">🏆 כל השיאים</div><div class="muted">טוען…</div>`;let h="";
- try{for(const sh of [0,1])for(const t of TIERS.filter(x=>!x.soon)){const parts=await Promise.all(AIL.map((a,l)=>lbRows(t.id,l,sh).then(r=>[a,r]).catch(()=>[a,[]])));
+ const per=HOF.week?`השבוע (${weekLabel()})`:"כל הזמנים";b.innerHTML=`<div class="end-k">🏆 כל השיאים · ${per}</div><div class="muted">טוען…</div>`;let h="";
+ try{for(const sh of [0,1])for(const t of TIERS.filter(x=>!x.soon)){const parts=await Promise.all(AIL.map((a,l)=>lbRows(t.id,l,sh,HOF.week).then(r=>[a,r]).catch(()=>[a,[]])));
    h+=`<div class="alltier">${esc(t.n)}${sh?" · ⚡ משחק קצר":""}</div><div class="allg">${parts.map(([a,r])=>`<div class="lb"><div class="lbt">מול ${esc(a.short)}</div>${r.length?`<ol>${r.slice(0,5).map(x=>`<li><b>${esc(x.name)}</b><span>${fmt(x.score)}${x.win?" 🏆":""}</span></li>`).join("")}</ol>`:`<div class="muted">עוד אין תוצאות</div>`}</div>`).join("")}</div>`}
-  b.innerHTML=`<div class="end-k">🏆 כל השיאים</div>${h}<div class="ovb"><button class="cb go" id="allClose">סגור</button></div>`}
+  b.innerHTML=`<div class="end-k">🏆 כל השיאים · ${per}</div><div class="hof-per"><button class="hof-pp ${HOF.week?"on":""}" id="allW">🔥 השבוע</button><button class="hof-pp ${HOF.week?"":"on"}" id="allA">👑 כל הזמנים</button></div>${h}<div class="ovb"><button class="cb go" id="allClose">סגור</button></div>`}
  catch(e){b.innerHTML=`<div class="end-k">🏆 כל השיאים</div><div class="muted">טבלת השיאים לא זמינה כרגע</div><div class="ovb"><button class="cb go" id="allClose">סגור</button></div>`}
- $("#allClose").onclick=()=>ov.classList.remove("on")}
+ $("#allClose").onclick=()=>ov.classList.remove("on");if($("#allW")){$("#allW").onclick=()=>{HOF.week=true;lbAll()};$("#allA").onclick=()=>{HOF.week=false;lbAll()}}}
 /* ================= entry: terms required, email and newsletter optional =================
    The terms box is required (it covers the Meta pixel). The email is optional but
    recommended. Only a ticked newsletter box subscribes the address to "התנשמת". */
